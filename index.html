@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dual Till Counter</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f9;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --accent: #e28743;
+            --accent-dark: #b86222;
+            --success: #28a745;
+            --danger: #dc3545;
+            --border: #dddddd;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 15px;
+            padding-bottom: 200px; /* Extra space for the dual summary footer */
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+
+        /* Tabs for Till 1 and Till 2 */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            border: 2px solid var(--border);
+            background: #e9e9f0;
+            color: #666;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .till-pane {
+            display: none;
+        }
+
+        .till-pane.active {
+            display: block;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 10px 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .label {
+            flex: 1;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group input {
+            width: 75px;
+            padding: 8px;
+            font-size: 18px;
+            text-align: center;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            background: #fafafa;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .row-total {
+            width: 75px;
+            text-align: right;
+            font-size: 16px;
+            color: #666;
+        }
+
+        .summary-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+            border: 1px solid var(--border);
+        }
+
+        .summary-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .summary-total {
+            font-size: 20px;
+            font-weight: bold;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+        }
+
+        .receipt-input {
+            width: 100px;
+            padding: 6px;
+            font-size: 16px;
+            text-align: right;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        .status-badge {
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .status-over { color: var(--success); background: #e6f4ea; }
+        .status-under { color: var(--danger); background: #fce8e6; }
+        .status-even { color: #666; background: #f1f3f4; }
+
+        /* Checklist style for what to pull out */
+        .instructions {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ffeeba;
+        }
+
+        .instructions ul {
+            margin-top: 8px;
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .btn-clear {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background-color: var(--danger);
+            color: white;
+            text-align: center;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        /* Fixed Split-Deposit Footer Panel */
+        .fixed-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: #222;
+            color: white;
+            padding: 15px;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.3);
+            z-index: 100;
+            border-top: 3px solid var(--accent);
+        }
+
+        .footer-title {
+            text-align: center;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            text-align: center;
+        }
+
+        .footer-box {
+            background: #333;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #444;
+        }
+
+        .footer-box.total {
+            grid-column: span 2;
+            background: #2c3e50;
+            border-color: #34495e;
+        }
+
+        .footer-box div:first-child {
+            font-size: 12px;
+            color: #bbb;
+            margin-bottom: 2px;
+        }
+
+        .footer-box strong {
+            font-size: 20px;
+        }
+        
+        .footer-box.total strong {
+            color: #2ecc71;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Till Counter</h1>
+
+    <!-- Tabs to jump between trays -->
+    <div class="tabs">
+        <button class="tab-btn active" id="tab-till1" onclick="switchTill('till1')">Till 1</button>
+        <button class="tab-btn" id="tab-till2" onclick="switchTill('till2')">Till 2</button>
+    </div>
+
+    <!-- TILL 1 PANE -->
+    <div id="pane-till1" class="till-pane active">
+        <div class="summary-card">
+            <div class="summary-line summary-total">
+                <span>Till 1 Counted:</span>
+                <span id="t1-display-total">$0.00</span>
+            </div>
+            <div class="summary-line">
+                <span>Receipt Expected:</span>
+                <div style="display: flex; align-items: center; gap: 4px;">
+                    <span>$</span>
+                    <input type="number" id="t1-receipt" class="receipt-input" step="0.01" placeholder="0.00" inputmode="decimal">
+                </div>
+            </div>
+            <div class="summary-line">
+                <span>Till 1 Status:</span>
+                <span id="t1-display-status" class="status-badge status-even">Enter Receipt</span>
+            </div>
+        </div>
+
+        <!-- Pull List for Till 1 -->
+        <div class="instructions" id="t1-take-out-container" style="display: none;">
+            <div><strong>Till 1: Take out for deposit (Leaves $100):</strong></div>
+            <ul id="t1-take-out-list"></ul>
+        </div>
+
+        <div class="grid" id="t1-inputs"></div>
+    </div>
+
+    <!-- TILL 2 PANE -->
+    <div id="pane-till2" class="till-pane">
+        <div class="summary-card">
+            <div class="summary-line summary-total">
+                <span>Till 2 Counted:</span>
+                <span id="t2-display-total">$0.00</span>
+            </div>
+            <div class="summary-line">
+                <span>Receipt Expected:</span>
+                <div style="display: flex; align-items: center; gap: 4px;">
+                    <span>$</span>
+                    <input type="number" id="t2-receipt" class="receipt-input" step="0.01" placeholder="0.00" inputmode="decimal">
+                </div>
+            </div>
+            <div class="summary-line">
+                <span>Till 2 Status:</span>
+                <span id="t2-display-status" class="status-badge status-even">Enter Receipt</span>
+            </div>
+        </div>
+
+        <!-- Pull List for Till 2 -->
+        <div class="instructions" id="t2-take-out-container" style="display: none;">
+            <div><strong>Till 2: Take out for deposit (Leaves $100):</strong></div>
+            <ul id="t2-take-out-list"></ul>
+        </div>
+
+        <div class="grid" id="t2-inputs"></div>
+    </div>
+
+    <button class="btn-clear" onclick="clearAllData()">Clear All Data</button>
+
+    <!-- COMBINED DEPOSIT FOOTER PANEL -->
+    <div class="fixed-footer">
+        <div class="footer-title">Combined Deposit Drop (Minus $100 base from each)</div>
+        <div class="footer-grid">
+            <div class="footer-box">
+                <div>TOTAL BILLS</div>
+                <strong id="drop-bills">$0.00</strong>
+            </div>
+            <div class="footer-box">
+                <div>TOTAL COINS</div>
+                <strong id="drop-coins">$0.00</strong>
+            </div>
+            <div class="footer-box total">
+                <div>TOTAL COMBINED DEPOSIT</div>
+                <strong id="drop-total">$0.00</strong>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const denominations = [
+            { id: '100', name: '$100s', value: 10000, type: 'bill' },
+            { id: '50', name: '$50s', value: 5000, type: 'bill' },
+            { id: '20', name: '$20s', value: 2000, type: 'bill' },
+            { id: '10', name: '$10s', value: 1000, type: 'bill' },
+            { id: '5', name: '$5s', value: 500, type: 'bill' },
+            { id: '1', name: '$1s', value: 100, type: 'bill' },
+            { id: '0.25', name: 'Quarters', value: 25, type: 'coin' },
+            { id: '0.10', name: 'Dimes', value: 10, type: 'coin' },
+            { id: '0.05', name: 'Nickels', value: 5, type: 'coin' },
+            { id: '0.01', name: 'Pennies', value: 1, type: 'coin' }
+        ];
+
+        const BASE_PER_TILL = 10000; // $100.00
+
+        function safeSetItem(key, val) { try { localStorage.setItem(key, val); } catch(e) {} }
+        function safeGetItem(key) { try { return localStorage.getItem(key); } catch(e) { return null; } }
+
+        function switchTill(tillId) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.till-pane').forEach(p => p.classList.remove('active'));
+            
+            document.getElementById(`tab-${tillId}`).classList.add('active');
+            document.getElementById(`pane-${tillId}`).classList.add('active');
+        }
+
+        function init() {
+            ['t1', 't2'].forEach(prefix => {
+                const container = document.getElementById(`${prefix}-inputs`);
+                denominations.forEach(denom => {
+                    const row = document.createElement('div');
+                    row.className = 'row';
+                    row.innerHTML = `
+                        <div class="label">${denom.name}</div>
+                        <div class="input-group">
+                            <input type="number" id="${prefix}-input-${denom.id}" inputmode="numeric" pattern="[0-9]*" min="0" placeholder="0">
+                            <div class="row-total" id="${prefix}-total-${denom.id}">$0.00</div>
+                        </div>
+                    `;
+                    container.appendChild(row);
+                    document.getElementById(`${prefix}-input-${denom.id}`).addEventListener('input', calculate);
+                });
+                document.getElementById(`${prefix}-receipt`).addEventListener('input', () => {
+                    safeSetItem(`${prefix}_receipt`, document.getElementById(`${prefix}-receipt`).value);
+                    calculate();
+                });
+            });
+            loadData();
+        }
+
+        function calculate() {
+            let data = {
+                t1: { total: 0, counts: {} },
+                t2: { total: 0, counts: {} }
+            };
+
+            // 1. Process individual input values
+            ['t1', 't2'].forEach(prefix => {
+                denominations.forEach(denom => {
+                    const input = document.getElementById(`${prefix}-input-${denom.id}`);
+                    let count = parseInt(input.value) || 0;
+                    if (count < 0) { count = 0; input.value = 0; }
+                    
+                    data[prefix].counts[denom.id] = count;
+                    const rowCents = count * denom.value;
+                    data[prefix].total += rowCents;
+
+                    document.getElementById(`${prefix}-total-${denom.id}`).innerText = formatMoney(rowCents);
+                    safeSetItem(`${prefix}_val_${denom.id}`, count);
+                });
+
+                // Update individual over/short status flags
+                const receiptInput = document.getElementById(`${prefix}-receipt`);
+                const hasReceipt = receiptInput.value.trim() !== "";
+                const statusEl = document.getElementById(`${prefix}-display-status`);
+
+                if (!hasReceipt) {
+                    statusEl.innerText = "Enter Receipt";
+                    statusEl.className = "status-badge status-even";
+                } else {
+                    let receiptCents = Math.round((parseFloat(receiptInput.value) || 0) * 100);
+                    let diff = data[prefix].total - receiptCents;
+                    if (diff > 0) {
+                        statusEl.innerText = `Over +${formatMoney(diff)}`;
+                        statusEl.className = "status-badge status-over";
+                    } else if (diff < 0) {
+                        statusEl.innerText = `Short -${formatMoney(Math.abs(diff))}`;
+                        statusEl.className = "status-badge status-under";
+                    } else {
+                        statusEl.innerText = "Even";
+                        statusEl.className = "status-badge status-even";
+                    }
+                }
+                document.getElementById(`${prefix}-display-total`).innerText = formatMoney(data[prefix].total);
+            });
+
+            // 2. COMBINED DEPOSIT EXTRACTION MATH & VISUAL CHECKLISTS
+            let t1DepositGoal = Math.max(0, data.t1.total - BASE_PER_TILL);
+            let t2DepositGoal = Math.max(0, data.t2.total - BASE_PER_TILL);
+
+            // Extract values and render checklists for each pane
+            let t1Plan = extractAndRenderCash('t1', t1DepositGoal, data.t1.counts);
+            let t2Plan = extractAndRenderCash('t2', t2DepositGoal, data.t2.counts);
+
+            let combinedBillsCents = t1Plan.bills + t2Plan.bills;
+            let combinedCoinsCents = t1Plan.coins + t2Plan.coins;
+
+            // 3. Render Combined Drop Values to Footer
+            document.getElementById('drop-bills').innerText = formatMoney(combinedBillsCents);
+            document.getElementById('drop-coins').innerText = formatMoney(combinedCoinsCents);
+            document.getElementById('drop-total').innerText = formatMoney(combinedBillsCents + combinedCoinsCents);
+        }
+
+        // Greedy algorithm to drop cash and generate specific list items
+        function extractAndRenderCash(prefix, depositGoal, counts) {
+            let remaining = depositGoal;
+            let billsExtracted = 0;
+            let coinsExtracted = 0;
+            
+            const container = document.getElementById(`${prefix}-take-out-container`);
+            const listEl = document.getElementById(`${prefix}-take-out-list`);
+            listEl.innerHTML = '';
+
+            if (depositGoal <= 0) {
+                container.style.display = 'none';
+                return { bills: 0, coins: 0 };
+            }
+
+            container.style.display = 'block';
+
+            for (let denom of denominations) {
+                if (remaining <= 0) break;
+                let available = counts[denom.id];
+                if (available > 0) {
+                    let needed = Math.floor(remaining / denom.value);
+                    let toTake = Math.min(needed, available);
+                    if (toTake > 0) {
+                        let totalValue = toTake * denom.value;
+                        if (denom.type === 'bill') billsExtracted += totalValue;
+                        else coinsExtracted += totalValue;
+                        
+                        // Add to visual list
+                        const li = document.createElement('li');
+                        li.innerText = `${toTake}x ${denom.name}`;
+                        listEl.appendChild(li);
+
+                        remaining -= totalValue;
+                    }
+                }
+            }
+            return { bills: billsExtracted, coins: coinsExtracted };
+        }
+
+        function formatMoney(cents) {
+            return '$' + (cents / 100).toFixed(2);
+        }
+
+        function loadData() {
+            ['t1', 't2'].forEach(prefix => {
+                denominations.forEach(denom => {
+                    const saved = safeGetItem(`${prefix}_val_${denom.id}`);
+                    if (saved) document.getElementById(`${prefix}-input-${denom.id}`).value = saved;
+                });
+                const savedReceipt = safeGetItem(`${prefix}_receipt`);
+                if (savedReceipt !== null) document.getElementById(`${prefix}_receipt`).value = savedReceipt;
+            });
+            calculate();
+        }
+
+        function clearAllData() {
+            if(confirm("Are you sure you want to completely clear both tills?")) {
+                ['t1', 't2'].forEach(prefix => {
+                    denominations.forEach(denom => {
+                        document.getElementById(`${prefix}-input-${denom.id}`).value = '';
+                        try { localStorage.removeItem(`${prefix}_val_${denom.id}`); } catch(e){}
+                    });
+                    document.getElementById(`${prefix}-receipt`).value = '';
+                    try { localStorage.removeItem(`${prefix}_receipt`); } catch(e){}
+                });
+                calculate();
+                window.scrollTo(0,0);
+            }
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
